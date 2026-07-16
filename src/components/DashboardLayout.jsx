@@ -27,7 +27,8 @@ import {
   RiInboxUnarchiveLine,
   RiBillLine,
   RiFileChartLine,
-  RiPrinterLine
+  RiPrinterLine,
+  RiCloseLine
 } from 'react-icons/ri';
 
 const MainDashboard = () => {
@@ -123,31 +124,44 @@ const MainDashboard = () => {
     };
   }, []);
 
-  // --- Bulletproof Helper Functions ---
+  // --- Super Robust Helper Functions ---
   const getCustomerName = (id) => {
     if (!id) return 'Unknown';
-    // Match against Firestore doc ID, displayId, or direct name comparison
+    const targetId = String(id).trim().toLowerCase();
+    
     const found = customers.find(c => 
-      String(c.id) === String(id) || 
-      String(c.displayId) === String(id) || 
-      String(c.name).toLowerCase() === String(id).toLowerCase()
+      String(c.id).trim().toLowerCase() === targetId || 
+      (c.displayId && String(c.displayId).trim().toLowerCase() === targetId) || 
+      (c.name && String(c.name).trim().toLowerCase() === targetId)
     );
-    return found ? found.name : id; // Agar match na mile toh database mein saved raw value hi return kar do taake empty ya "Unknown" na ho
+    
+    if (found) return found.name;
+    return customers.length === 0 ? 'Loading...' : id;
   };
 
   const getVarietyName = (id) => {
     if (!id) return 'Unknown';
-    const found = varieties.find(v => String(v.id) === String(id) || String(v.displayId) === String(id) || String(v.name).toLowerCase() === String(id).toLowerCase());
+    const targetId = String(id).trim().toLowerCase();
+    
+    const found = varieties.find(v => 
+      String(v.id).trim().toLowerCase() === targetId || 
+      (v.displayId && String(v.displayId).trim().toLowerCase() === targetId) || 
+      (v.name && String(v.name).trim().toLowerCase() === targetId)
+    );
     return found ? found.name : id;
   };
 
   const getRoomNumber = (id) => {
-    const found = coldRooms.find(r => String(r.id) === String(id) || String(r.roomNumber) === String(id));
+    if (!id) return 'N/A';
+    const targetId = String(id).trim().toLowerCase();
+    const found = coldRooms.find(r => String(r.id).trim().toLowerCase() === targetId || String(r.roomNumber).trim().toLowerCase() === targetId);
     return found ? found.roomNumber : id;
   };
 
   const getRackName = (id) => {
-    const found = racks.find(rk => String(rk.id) === String(id) || String(rk.rackNumber) === String(id));
+    if (!id) return 'N/A';
+    const targetId = String(id).trim().toLowerCase();
+    const found = racks.find(rk => String(rk.id).trim().toLowerCase() === targetId || String(rk.rackNumber).trim().toLowerCase() === targetId);
     return found ? found.rackNumber : id;
   };
 
@@ -482,11 +496,10 @@ const MainDashboard = () => {
     { id: 'varieties', label: 'Potato Varieties', icon: <RiPlantLine size={20} /> },
     { id: 'cold-rooms', label: 'Cold Rooms', icon: <RiBuildingLine size={20} /> },
     { id: 'racks', label: 'Racks', icon: <RiGridLine size={20} /> },
-    { id: 'stock-in', label: 'Stock In', icon: <RiInboxArchiveLine size={20} /> },
-    { id: 'stock-out', label: 'Stock Out', icon: <RiInboxUnarchiveLine size={20} /> },
+    { id: 'stock-in', label: 'Stock In Logs', icon: <RiInboxArchiveLine size={20} /> },
+    { id: 'stock-out', label: 'Stock Out Logs', icon: <RiInboxUnarchiveLine size={20} /> },
     { id: 'search-stock', label: 'Search Stock', icon: <RiSearchLine size={20} /> },
-    { id: 'billing', label: 'Billing', icon: <RiBillLine size={20} /> },
-    { id: 'reports', label: 'Reports', icon: <RiFileChartLine size={20} /> }
+    { id: 'billing', label: 'Billing & Invoices', icon: <RiBillLine size={20} /> }
   ];
 
   const renderContent = () => {
@@ -687,7 +700,7 @@ const MainDashboard = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 text-slate-500 text-xs border-b border-slate-100">
-                    <th className="p-4">Rack Code/Number</th>
+                    <th className="p-4">Rack Code</th>
                     <th className="p-4">Cold Room</th>
                     <th className="p-4">Total Space</th>
                     <th className="p-4">Occupied space</th>
@@ -700,13 +713,11 @@ const MainDashboard = () => {
                   {filterData(racks, ['rackNumber']).map((rk) => (
                     <tr key={rk.id} className="hover:bg-slate-50/50">
                       <td className="p-4 font-bold text-slate-800">{rk.rackNumber}</td>
-                      <td className="p-4 font-semibold text-indigo-600">Room {getRoomNumber(rk.roomId)}</td>
+                      <td className="p-4">{getRoomNumber(rk.roomId)}</td>
                       <td className="p-4 font-mono">{rk.capacity} Bags</td>
                       <td className="p-4 font-mono text-amber-600">{rk.occupiedCapacity || 0} Bags</td>
                       <td className="p-4 font-mono text-emerald-600">{rk.availableCapacity ?? rk.capacity} Bags</td>
-                      <td className="p-4">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${rk.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{rk.status}</span>
-                      </td>
+                      <td className="p-4"><span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${rk.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{rk.status}</span></td>
                       <td className="p-4 flex gap-3 text-lg">
                         <button onClick={() => handleEditRackClick(rk)} className="text-blue-600 hover:text-blue-800"><RiEdit2Line /></button>
                         <button onClick={() => handleDeleteRack(rk.id, rk.rackNumber)} className="text-rose-600 hover:text-rose-800"><RiDeleteBin6Line /></button>
@@ -721,36 +732,39 @@ const MainDashboard = () => {
 
       case 'stock-in':
         return (
-          <div className="bg-white rounded-2xl border p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 no-print">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="font-bold text-xl">Stock In Ledger</h3>
-              <button onClick={() => setIsStockInModalOpen(true)} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm flex items-center gap-2">
-                <RiInboxArchiveLine /> Add Stock Entry
+              <h3 className="font-bold text-slate-800 text-xl">Stock In Ledger</h3>
+              <button onClick={() => { 
+                setStockInForm({ customerId: '', varietyId: '', roomId: '', rackId: '', bagsCount: '', weightPerBag: '50', remarks: '' }); 
+                setIsStockInModalOpen(true); 
+              }} className="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <RiInboxArchiveLine /> Register Stock In
               </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 text-xs font-semibold text-slate-500 border-b">
-                    <th className="p-4">Lot Number</th>
+                  <tr className="bg-slate-50 text-slate-500 text-xs border-b border-slate-100">
+                    <th className="p-4">Lot #</th>
                     <th className="p-4">Customer</th>
-                    <th className="p-4">Potato Variety</th>
-                    <th className="p-4">Bags Stored (Remaining)</th>
-                    <th className="p-4">Total Weight</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4">Entry Date</th>
+                    <th className="p-4">Variety</th>
+                    <th className="p-4">Room & Rack</th>
+                    <th className="p-4">Stored Bags</th>
+                    <th className="p-4">Weight/Bag</th>
+                    <th className="p-4">Date Stored</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {stockInLog.map((s) => (
-                    <tr key={s.id} className="border-b text-sm hover:bg-slate-50/50">
-                      <td className="p-4 font-mono font-bold text-slate-800">{s.lotNumber || "N/A"}</td>
-                      <td className="p-4 font-bold text-slate-700">{getCustomerName(s.customerId)}</td>
-                      <td className="p-4 text-slate-600">{getVarietyName(s.varietyId)}</td>
-                      <td className="p-4 font-medium text-slate-800">{s.bagsCount} ({s.currentBags})</td>
-                      <td className="p-4 font-mono text-slate-600">{s.totalWeight || 0} kg</td>
-                      <td className="p-4 text-amber-600 font-semibold">{s.status || "Stored"}</td>
-                      <td className="p-4 text-slate-500">{s.entryDate || "N/A"}</td>
+                <tbody className="divide-y divide-slate-100 text-sm text-slate-600">
+                  {filterData(stockInLog, ['lotNumber', 'customerId', 'varietyId']).map((st) => (
+                    <tr key={st.id} className="hover:bg-slate-50/50">
+                      <td className="p-4 font-mono font-bold text-indigo-600">{st.lotNumber}</td>
+                      <td className="p-4 font-semibold text-slate-800">{getCustomerName(st.customerId)}</td>
+                      <td className="p-4">{getVarietyName(st.varietyId)}</td>
+                      <td className="p-4">Room {getRoomNumber(st.roomId)} / Rack {getRackName(st.rackId)}</td>
+                      <td className="p-4 font-mono font-bold">{st.currentBags} / {st.bagsCount}</td>
+                      <td className="p-4">{st.weightPerBag} kg</td>
+                      <td className="p-4">{st.entryDate}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -761,34 +775,37 @@ const MainDashboard = () => {
 
       case 'stock-out':
         return (
-          <div className="bg-white rounded-2xl border p-6 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 no-print">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="font-bold text-xl">Stock Out Logs</h3>
-              <button onClick={() => setIsStockOutModalOpen(true)} className="bg-rose-600 text-white px-4 py-2 rounded-xl text-sm flex items-center gap-2">
-                <RiInboxUnarchiveLine /> Release Stock Bags
+              <h3 className="font-bold text-slate-800 text-xl">Stock Out Operations</h3>
+              <button onClick={() => {
+                setStockOutForm({ lotNumber: '', bagsReleased: '' });
+                setIsStockOutModalOpen(true);
+              }} className="bg-rose-600 text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <RiInboxUnarchiveLine /> Release Stock
               </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 text-xs font-semibold text-slate-500 border-b">
-                    <th className="p-4">Lot Number</th>
+                  <tr className="bg-slate-50 text-slate-500 text-xs border-b border-slate-100">
+                    <th className="p-4">Lot #</th>
                     <th className="p-4">Customer</th>
                     <th className="p-4">Bags Released</th>
-                    <th className="p-4">Remaining Bags</th>
-                    <th className="p-4">Released Weight</th>
+                    <th className="p-4">Bags Remaining</th>
+                    <th className="p-4">Release Weight</th>
                     <th className="p-4">Release Date</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {stockOutLogs.map((log) => (
-                    <tr key={log.id} className="border-b text-sm hover:bg-slate-50/50">
-                      <td className="p-4 font-mono font-bold text-slate-800">{log.lotNumber || "N/A"}</td>
-                      <td className="p-4 font-bold text-slate-700">{getCustomerName(log.customerId)}</td>
-                      <td className="p-4 text-rose-600 font-semibold">-{log.bagsReleased} Bags</td>
-                      <td className="p-4 text-slate-600">{log.remainingBags} Left</td>
-                      <td className="p-4 font-mono text-slate-600">{log.totalWeight || 0} kg</td>
-                      <td className="p-4 text-slate-500">{log.releaseDate || "N/A"}</td>
+                <tbody className="divide-y divide-slate-100 text-sm text-slate-600">
+                  {filterData(stockOutLogs, ['lotNumber', 'customerId']).map((so) => (
+                    <tr key={so.id} className="hover:bg-slate-50/50">
+                      <td className="p-4 font-mono text-rose-600 font-bold">{so.lotNumber}</td>
+                      <td className="p-4 font-semibold">{getCustomerName(so.customerId)}</td>
+                      <td className="p-4 font-mono text-rose-600 font-bold">-{so.bagsReleased} Bags</td>
+                      <td className="p-4 font-mono">{so.remainingBags} Bags</td>
+                      <td className="p-4">{so.totalWeight} kg</td>
+                      <td className="p-4">{so.releaseDate}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -798,151 +815,56 @@ const MainDashboard = () => {
         );
 
       case 'search-stock':
+        const filteredSearch = stockInLog.filter(item => {
+          const matchLot = searchFilter.lotNumber ? String(item.lotNumber).toLowerCase().includes(searchFilter.lotNumber.toLowerCase()) : true;
+          const matchCust = searchFilter.customerName ? getCustomerName(item.customerId).toLowerCase().includes(searchFilter.customerName.toLowerCase()) : true;
+          return matchLot && matchCust;
+        });
+
         return (
-          <div className="bg-white rounded-2xl border p-6 shadow-sm space-y-6">
-            <h3 className="font-bold text-xl">Search Stock Ledger</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input 
-                type="text" 
-                placeholder="Search Lot Number..." 
-                className="border p-2 rounded-xl text-sm outline-none"
-                value={searchFilter.lotNumber}
-                onChange={(e) => setSearchFilter({...searchFilter, lotNumber: e.target.value})}
-              />
-              <input 
-                type="text" 
-                placeholder="Customer Name..." 
-                className="border p-2 rounded-xl text-sm outline-none"
-                value={searchFilter.customerName}
-                onChange={(e) => setSearchFilter({...searchFilter, customerName: e.target.value})}
-              />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b text-slate-500">
-                    <th className="p-3">Lot Number</th>
-                    <th className="p-3">Customer</th>
-                    <th className="p-3">Potato Variety</th>
-                    <th className="p-3">Remaining Bags</th>
-                    <th className="p-3">Room / Rack</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stockInLog
-                    .filter(s => {
-                      const matchLot = searchFilter.lotNumber ? String(s.lotNumber).includes(searchFilter.lotNumber) : true;
-                      const matchCust = searchFilter.customerName ? getCustomerName(s.customerId).toLowerCase().includes(searchFilter.customerName.toLowerCase()) : true;
-                      return matchLot && matchCust;
-                    })
-                    .map(s => (
-                      <tr key={s.id} className="border-b">
-                        <td className="p-3 font-bold">{s.lotNumber}</td>
-                        <td className="p-3 font-semibold">{getCustomerName(s.customerId)}</td>
-                        <td className="p-3">{getVarietyName(s.varietyId)}</td>
-                        <td className="p-3">{s.currentBags}</td>
-                        <td className="p-3">Room {getRoomNumber(s.roomId)} / Rack {getRackName(s.rackId)}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-
-      case 'billing':
-        return (
-          <div className="bg-white rounded-2xl border p-6 shadow-sm space-y-6">
-            <h3 className="font-bold text-xl">Billing & Invoices</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="bg-slate-50 border-b text-slate-500">
-                    <th className="p-3">Lot Number</th>
-                    <th className="p-3">Customer</th>
-                    <th className="p-3">Duration</th>
-                    <th className="p-3">Total Amount</th>
-                    <th className="p-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {billingList.map(b => (
-                    <tr key={b.id} className="border-b">
-                      <td className="p-3 font-mono">{b.lotNumber}</td>
-                      <td className="p-3 font-semibold">{getCustomerName(b.customerId)}</td>
-                      <td className="p-3">{b.storageDuration}</td>
-                      <td className="p-3 font-bold text-slate-800">Rs. {b.totalAmount}</td>
-                      <td className="p-3">
-                        <button 
-                          onClick={() => b.paymentStatus === 'Unpaid' && handleUpdatePaymentStatus(b.id)}
-                          className={`px-3 py-1 rounded-full text-xs font-bold ${b.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
-                        >
-                          {b.paymentStatus}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-
-      case 'reports':
-        return (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border p-6 shadow-sm flex justify-between items-center no-print">
-              <div>
-                <h3 className="font-bold text-xl text-slate-800">Management Reports</h3>
-                <p className="text-sm text-slate-400">Print clean official summaries & logs directly</p>
+          <div className="space-y-6 no-print">
+            <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+              <h3 className="font-bold text-slate-800 text-lg mb-4">🔍 Realtime Inventory LookUp</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input 
+                  type="text" 
+                  placeholder="Lot Number Search..." 
+                  className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-indigo-500"
+                  value={searchFilter.lotNumber} 
+                  onChange={(e) => setSearchFilter({ ...searchFilter, lotNumber: e.target.value })} 
+                />
+                <input 
+                  type="text" 
+                  placeholder="Customer Name Search..." 
+                  className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-indigo-500"
+                  value={searchFilter.customerName} 
+                  onChange={(e) => setSearchFilter({ ...searchFilter, customerName: e.target.value })} 
+                />
               </div>
-              <button onClick={() => window.print()} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm">
-                <RiPrinterLine size={18} /> Print System Report
-              </button>
             </div>
 
-            <div className="bg-white rounded-2xl border p-8 shadow-sm space-y-8 printable-report">
-              <div className="text-center border-b pb-6">
-                <h2 className="text-2xl font-bold text-slate-900">{companyProfile.companyName}</h2>
-                <p className="text-sm text-slate-500">{companyProfile.address} | Tel: {companyProfile.phone}</p>
-                <span className="inline-block text-xs uppercase font-bold tracking-widest bg-slate-100 text-slate-700 px-3 py-1 rounded-md mt-2">Inventory Log Sheet</span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="border p-4 rounded-xl bg-slate-50/50">
-                  <p className="text-xs font-bold text-slate-400 uppercase">Active Lots</p>
-                  <p className="text-xl font-bold text-slate-800 mt-1">{stockInLog.length}</p>
-                </div>
-                <div className="border p-4 rounded-xl bg-slate-50/50">
-                  <p className="text-xs font-bold text-slate-400 uppercase">Total Stored Bags</p>
-                  <p className="text-xl font-bold text-indigo-600 mt-1">{stockInLog.reduce((acc, curr) => acc + (Number(curr.currentBags) || 0), 0)} Bags</p>
-                </div>
-                <div className="border p-4 rounded-xl bg-slate-50/50">
-                  <p className="text-xs font-bold text-slate-400 uppercase">Total Outstanding Billing</p>
-                  <p className="text-xl font-bold text-emerald-600 mt-1">Rs. {billingList.filter(b => b.paymentStatus === 'Unpaid').reduce((acc, curr) => acc + (Number(curr.totalAmount) || 0), 0)}</p>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-bold text-slate-800 border-b pb-2 text-sm uppercase tracking-wider">Current Active Stock</h4>
-                <table className="w-full text-left text-xs border-collapse">
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b text-slate-500 font-bold">
-                      <th className="p-2">Lot No</th>
-                      <th className="p-2">Customer Name</th>
-                      <th className="p-2">Variety</th>
-                      <th className="p-2">Remaining Bags</th>
-                      <th className="p-2">Location</th>
+                    <tr className="bg-slate-50 text-slate-500 text-xs border-b border-slate-100">
+                      <th className="p-4">Lot Number</th>
+                      <th className="p-4">Customer</th>
+                      <th className="p-4">Variety</th>
+                      <th className="p-4">Room & Rack</th>
+                      <th className="p-4">Current Stored Bags</th>
+                      <th className="p-4">Remarks</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {stockInLog.map(s => (
-                      <tr key={s.id} className="border-b">
-                        <td className="p-2 font-mono font-bold">{s.lotNumber}</td>
-                        <td className="p-2 font-semibold">{getCustomerName(s.customerId)}</td>
-                        <td className="p-2">{getVarietyName(s.varietyId)}</td>
-                        <td className="p-2">{s.currentBags} / {s.bagsCount}</td>
-                        <td className="p-2">Room {getRoomNumber(s.roomId)} - Rk {getRackName(s.rackId)}</td>
+                  <tbody className="divide-y divide-slate-100 text-sm text-slate-600">
+                    {filteredSearch.map((st) => (
+                      <tr key={st.id} className="hover:bg-slate-50/50">
+                        <td className="p-4 font-mono font-bold text-indigo-600">{st.lotNumber}</td>
+                        <td className="p-4 font-semibold text-slate-800">{getCustomerName(st.customerId)}</td>
+                        <td className="p-4">{getVarietyName(st.varietyId)}</td>
+                        <td className="p-4">Room {getRoomNumber(st.roomId)} / Rack {getRackName(st.rackId)}</td>
+                        <td className="p-4 font-mono font-bold text-emerald-600">{st.currentBags} Bags</td>
+                        <td className="p-4 text-xs text-slate-400">{st.remarks || 'No Remarks'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -952,26 +874,112 @@ const MainDashboard = () => {
           </div>
         );
 
+      case 'billing':
+        return (
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 no-print">
+            <h3 className="font-bold text-slate-800 text-xl mb-6">Billing Records & Invoices</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-slate-500 text-xs border-b border-slate-100">
+                    <th className="p-4">Lot #</th>
+                    <th className="p-4">Customer Name</th>
+                    <th className="p-4">Released Bags</th>
+                    <th className="p-4">Days Stored</th>
+                    <th className="p-4">Total Amount</th>
+                    <th className="p-4">Payment Status</th>
+                    <th className="p-4">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm text-slate-600">
+                  {filterData(billingList, ['lotNumber', 'customerId']).map((bill) => (
+                    <tr key={bill.id} className="hover:bg-slate-50/50">
+                      <td className="p-4 font-mono font-bold">{bill.lotNumber}</td>
+                      <td className="p-4 font-semibold">{getCustomerName(bill.customerId)}</td>
+                      <td className="p-4">{bill.totalBags} Bags</td>
+                      <td className="p-4">{bill.storageDuration}</td>
+                      <td className="p-4 font-bold text-slate-800">PKR {bill.totalAmount}</td>
+                      <td className="p-4">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                          bill.paymentStatus === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }`}>{bill.paymentStatus}</span>
+                      </td>
+                      <td className="p-4 flex gap-4">
+                        {bill.paymentStatus !== 'Paid' && (
+                          <button 
+                            onClick={() => handleUpdatePaymentStatus(bill.id)} 
+                            className="bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-2.5 py-1 rounded-md font-semibold transition"
+                          >
+                            Mark Paid
+                          </button>
+                        )}
+                        <button onClick={() => {
+                          const w = window.open("", "_blank");
+                          w.document.write(`
+                            <html>
+                              <head>
+                                <title>Invoice - ${bill.lotNumber}</title>
+                                <style>
+                                  body { font-family: sans-serif; padding: 40px; color: #333; }
+                                  .header { border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 30px; }
+                                  .row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+                                  .total { font-size: 1.2em; font-weight: bold; border-top: 1px solid #ccc; padding-top: 10px; margin-top: 20px; }
+                                </style>
+                              </head>
+                              <body>
+                                <div class="header">
+                                  <h2>${companyProfile.companyName}</h2>
+                                  <p>${companyProfile.address} | Phone: ${companyProfile.phone}</p>
+                                </div>
+                                <h3>Storage Invoice (Lot: ${bill.lotNumber})</h3>
+                                <div class="row"><span>Customer Name:</span> <strong>${getCustomerName(bill.customerId)}</strong></div>
+                                <div class="row"><span>Total Released Bags:</span> <span>${bill.totalBags} Bags</span></div>
+                                <div class="row"><span>Storage Duration:</span> <span>${bill.storageDuration}</span></div>
+                                <div class="row"><span>Weight Handled:</span> <span>${bill.totalWeight} kg</span></div>
+                                <div class="row total"><span>Total Amount:</span> <span>PKR ${bill.totalAmount}</span></div>
+                                <div class="row"><span>Status:</span> <strong>${bill.paymentStatus}</strong></div>
+                                <script>window.print();</script>
+                              </body>
+                            </html>
+                          `);
+                          w.document.close();
+                        }} className="text-slate-600 hover:text-indigo-600 text-lg" title="Print Invoice"><RiPrinterLine /></button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+
       default:
-        return <div className="p-6">Tab under development.</div>;
+        return <div>Invalid Page</div>;
     }
   };
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-800 antialiased font-sans">
-      <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between p-4 no-print shrink-0">
+    <div className="flex h-screen bg-slate-50 overflow-hidden font-sans">
+      {/* --- SIDEBAR --- */}
+      <aside className="w-64 bg-slate-900 text-slate-400 flex flex-col justify-between p-4 z-10 no-print">
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center font-bold text-white">CS</div>
-            <span className="font-bold text-white text-lg tracking-wide">ColdStorage MS</span>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-xl">P</div>
+            <div>
+              <h2 className="text-white text-sm font-bold leading-none">{companyProfile.companyName}</h2>
+              <span className="text-[10px] text-slate-500">Inventory Dashboard</span>
+            </div>
           </div>
-          <nav className="space-y-1 overflow-y-auto max-h-[75vh] pr-1">
-            {menuItems.map(item => (
+
+          <nav className="space-y-1">
+            {menuItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  activeTab === item.id ? 'bg-blue-600 text-white font-semibold' : 'hover:bg-slate-800 text-slate-400 hover:text-slate-200'
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === item.id 
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20' 
+                    : 'hover:bg-slate-800 hover:text-slate-200'
                 }`}
               >
                 {item.icon}
@@ -980,188 +988,444 @@ const MainDashboard = () => {
             ))}
           </nav>
         </div>
-        <button onClick={handleLogout} className="flex items-center gap-3 px-3 py-2.5 text-rose-400 hover:text-rose-300 rounded-xl text-sm font-medium hover:bg-slate-800/50 transition-all">
-          <RiLogoutBoxRLine size={20} /> Sign Out
+
+        <button 
+          onClick={handleLogout} 
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold hover:bg-slate-800 hover:text-red-400 transition-all text-slate-500"
+        >
+          <RiLogoutBoxRLine size={20} />
+          Logout System
         </button>
       </aside>
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 bg-white border-b border-slate-100 flex items-center justify-between px-8 no-print shrink-0">
-          <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-xl border w-96">
-            <RiSearchLine className="text-slate-400" />
+      {/* --- MAIN PAGE --- */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* TOP BAR */}
+        <header className="bg-white border-b border-slate-100 p-4 flex justify-between items-center z-10 no-print">
+          <div className="relative w-80">
+            <RiSearchLine className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input 
               type="text" 
-              placeholder="Quick search across everything..." 
-              className="bg-transparent border-none outline-none text-sm w-full"
-              value={globalSearch}
-              onChange={(e) => setGlobalSearch(e.target.value)}
+              placeholder="Search across collections..." 
+              value={globalSearch} 
+              onChange={(e) => setGlobalSearch(e.target.value)} 
+              className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500"
             />
           </div>
           <div className="flex items-center gap-4">
             <div className="text-right">
-              <p className="text-sm font-bold text-slate-800">Admin</p>
-              <p className="text-xs text-slate-400">Manage Core Operations</p>
+              <p className="text-xs text-slate-400">Signed In As</p>
+              <p className="text-sm font-bold text-slate-800">{auth.currentUser?.email || 'Admin'}</p>
             </div>
-            <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600 border"><RiUser3Line size={20} /></div>
+            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"><RiUser3Line size={20} /></div>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-50/50">
+        {/* CONTAINER WORKPLACE */}
+        <main className="flex-1 overflow-y-auto p-8">
           {renderContent()}
-        </div>
-      </main>
+        </main>
+      </div>
 
-      {/* RACKS MODAL POPUP */}
+      {/* ========================================================= */}
+      {/* ======================= MODALS JSX ====================== */}
+      {/* ========================================================= */}
+
+      {/* 1. ADD CUSTOMER MODAL */}
+      {isCustomerModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Add New Customer</h3>
+              <button onClick={() => setIsCustomerModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleAddCustomer} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Customer Full Name *</label>
+                <input required type="text" placeholder="e.g. Muhammad Ali" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.name} onChange={(e) => setCustForm({ ...custForm, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Father's Name</label>
+                <input type="text" placeholder="e.g. Muhammad Yousaf" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.fatherName} onChange={(e) => setCustForm({ ...custForm, fatherName: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Phone Number *</label>
+                <input required type="text" placeholder="e.g. 03001234567" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.phone} onChange={(e) => setCustForm({ ...custForm, phone: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">CNIC Number</label>
+                <input type="text" placeholder="e.g. 35201-1234567-1" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.cnic} onChange={(e) => setCustForm({ ...custForm, cnic: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Permanent Address</label>
+                <textarea rows="2" placeholder="Sahiwal, Punjab" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.address} onChange={(e) => setCustForm({ ...custForm, address: e.target.value })}></textarea>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsCustomerModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Customer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 2. EDIT CUSTOMER MODAL */}
+      {isEditCustomerOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Edit Customer</h3>
+              <button onClick={() => setIsEditCustomerOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleUpdateCustomer} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Customer Full Name *</label>
+                <input required type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.name} onChange={(e) => setCustForm({ ...custForm, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Father's Name</label>
+                <input type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.fatherName} onChange={(e) => setCustForm({ ...custForm, fatherName: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Phone Number *</label>
+                <input required type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.phone} onChange={(e) => setCustForm({ ...custForm, phone: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">CNIC Number</label>
+                <input type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.cnic} onChange={(e) => setCustForm({ ...custForm, cnic: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Address</label>
+                <textarea rows="2" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={custForm.address} onChange={(e) => setCustForm({ ...custForm, address: e.target.value })}></textarea>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsEditCustomerOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Update Customer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 3. ADD POTATO VARIETY MODAL */}
+      {isVarietyModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Add New Variety</h3>
+              <button onClick={() => setIsVarietyModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleAddVariety} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Variety Name *</label>
+                <input required type="text" placeholder="e.g. Lady Rosetta / Asterix" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.name} onChange={(e) => setVarietyForm({ ...varietyForm, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Description</label>
+                <textarea rows="2" placeholder="e.g. Quality Red skin potato ideal for chips" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.description} onChange={(e) => setVarietyForm({ ...varietyForm, description: e.target.value })}></textarea>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.status} onChange={(e) => setVarietyForm({ ...varietyForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsVarietyModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Variety</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. EDIT POTATO VARIETY MODAL */}
+      {isEditVarietyOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Edit Variety</h3>
+              <button onClick={() => setIsEditVarietyOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleUpdateVariety} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Variety Name *</label>
+                <input required type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.name} onChange={(e) => setVarietyForm({ ...varietyForm, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Description</label>
+                <textarea rows="2" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.description} onChange={(e) => setVarietyForm({ ...varietyForm, description: e.target.value })}></textarea>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={varietyForm.status} onChange={(e) => setVarietyForm({ ...varietyForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsEditVarietyOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Update Variety</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 5. ADD COLD ROOM MODAL */}
+      {isColdRoomModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Add Cold Room</h3>
+              <button onClick={() => setIsColdRoomModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleAddColdRoom} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Room Number / ID *</label>
+                <input required type="text" placeholder="e.g. Room-01" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.roomNumber} onChange={(e) => setColdRoomForm({ ...coldRoomForm, roomNumber: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Total Capacity (Bags) *</label>
+                <input required type="number" placeholder="e.g. 5000" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.capacity} onChange={(e) => setColdRoomForm({ ...coldRoomForm, capacity: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.status} onChange={(e) => setColdRoomForm({ ...coldRoomForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsColdRoomModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Cold Room</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 6. EDIT COLD ROOM MODAL */}
+      {isEditColdRoomOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Edit Cold Room</h3>
+              <button onClick={() => setIsEditColdRoomOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleUpdateColdRoom} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Room Number / ID *</label>
+                <input required type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.roomNumber} onChange={(e) => setColdRoomForm({ ...coldRoomForm, roomNumber: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Total Capacity (Bags) *</label>
+                <input required type="number" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.capacity} onChange={(e) => setColdRoomForm({ ...coldRoomForm, capacity: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={coldRoomForm.status} onChange={(e) => setColdRoomForm({ ...coldRoomForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsEditColdRoomOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Update Cold Room</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 7. ADD RACK MODAL */}
       {isRackModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <form onSubmit={handleAddRack} className="bg-white rounded-2xl border p-6 shadow-xl w-full max-w-md space-y-4">
-            <h3 className="font-bold text-slate-900 text-lg">Add New Rack</h3>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Select Cold Room</label>
-              <select 
-                required
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={rackForm.roomId}
-                onChange={(e) => setRackForm({ ...rackForm, roomId: e.target.value })}
-              >
-                <option value="">-- Choose Room --</option>
-                {coldRooms.map(rm => (
-                  <option key={rm.id} value={rm.id}>Room {rm.roomNumber}</option>
-                ))}
-              </select>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Add New Rack</h3>
+              <button onClick={() => setIsRackModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Rack Number/Code</label>
-              <input 
-                type="text" required placeholder="e.g. Rack A1" 
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={rackForm.rackNumber}
-                onChange={(e) => setRackForm({ ...rackForm, rackNumber: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Capacity (In Bags)</label>
-              <input 
-                type="number" required placeholder="e.g. 500" 
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={rackForm.capacity}
-                onChange={(e) => setRackForm({ ...rackForm, capacity: e.target.value })}
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setIsRackModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-500">Cancel</button>
-              <button type="submit" className="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-semibold">Save Rack</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* STOCK IN ENTRY MODAL POPUP */}
-      {isStockInModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <form onSubmit={handleStockInSubmit} className="bg-white rounded-2xl border p-6 shadow-xl w-full max-w-md space-y-4">
-            <h3 className="font-bold text-slate-900 text-lg">Add Stock Entry</h3>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Select Customer</label>
-              <select 
-                required className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={stockInForm.customerId}
-                onChange={(e) => setStockInForm({ ...stockInForm, customerId: e.target.value })}
-              >
-                <option value="">-- Choose Customer --</option>
-                {customers.map(c => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.displayId})</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Potato Variety</label>
-              <select 
-                required className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={stockInForm.varietyId}
-                onChange={(e) => setStockInForm({ ...stockInForm, varietyId: e.target.value })}
-              >
-                <option value="">-- Choose Variety --</option>
-                {varieties.map(v => (
-                  <option key={v.id} value={v.id}>{v.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Cold Room</label>
-                <select 
-                  required className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                  value={stockInForm.roomId}
-                  onChange={(e) => setStockInForm({ ...stockInForm, roomId: e.target.value })}
-                >
-                  <option value="">-- Choose Room --</option>
+            <form onSubmit={handleAddRack} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Select Cold Room *</label>
+                <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.roomId} onChange={(e) => setRackForm({ ...rackForm, roomId: e.target.value })}>
+                  <option value="">-- Choose Cold Room --</option>
                   {coldRooms.map(r => (
-                    <option key={r.id} value={r.id}>Room {r.roomNumber}</option>
+                    <option key={r.id} value={r.id}>{r.roomNumber}</option>
                   ))}
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-500">Rack Selection</label>
-                <select 
-                  required className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                  value={stockInForm.rackId}
-                  onChange={(e) => setStockInForm({ ...stockInForm, rackId: e.target.value })}
-                >
-                  <option value="">-- Choose Rack --</option>
-                  {racks.filter(rk => rk.roomId === stockInForm.roomId).map(rk => (
-                    <option key={rk.id} value={rk.id}>{rk.rackNumber} ({rk.availableCapacity} Free)</option>
-                  ))}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Rack Code/Number *</label>
+                <input required type="text" placeholder="e.g. Rack-A" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.rackNumber} onChange={(e) => setRackForm({ ...rackForm, rackNumber: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Rack Capacity (Bags) *</label>
+                <input required type="number" placeholder="e.g. 500" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.capacity} onChange={(e) => setRackForm({ ...rackForm, capacity: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.status} onChange={(e) => setRackForm({ ...rackForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
                 </select>
               </div>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Total Bags Count</label>
-              <input 
-                type="number" required placeholder="e.g. 120" 
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={stockInForm.bagsCount}
-                onChange={(e) => setStockInForm({ ...stockInForm, bagsCount: e.target.value })}
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setIsStockInModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-500">Cancel</button>
-              <button type="submit" className="bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-semibold">Confirm Store</button>
-            </div>
-          </form>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsRackModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Save Rack</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
-      {/* STOCK OUT RELEASE MODAL POPUP */}
-      {isStockOutModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <form onSubmit={handleStockOutSubmit} className="bg-white rounded-2xl border p-6 shadow-xl w-full max-w-md space-y-4">
-            <h3 className="font-bold text-slate-900 text-lg">Release Potato Bags</h3>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Lot Number</label>
-              <input 
-                type="text" required placeholder="Enter Lot Number" 
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={stockOutForm.lotNumber}
-                onChange={(e) => setStockOutForm({ ...stockOutForm, lotNumber: e.target.value })}
-              />
+      {/* 8. EDIT RACK MODAL */}
+      {isEditRackOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Edit Rack</h3>
+              <button onClick={() => setIsEditRackOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-500">Bags Count to Release</label>
-              <input 
-                type="number" required placeholder="e.g. 20" 
-                className="w-full border p-3 rounded-xl text-sm bg-slate-50 outline-none focus:border-blue-500"
-                value={stockOutForm.bagsReleased}
-                onChange={(e) => setStockOutForm({ ...stockOutForm, bagsReleased: e.target.value })}
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => setIsStockOutModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-500">Cancel</button>
-              <button type="submit" className="bg-rose-600 text-white px-5 py-2 rounded-xl text-sm font-semibold">Confirm Release</button>
-            </div>
-          </form>
+            <form onSubmit={handleUpdateRack} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Cold Room ID *</label>
+                <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.roomId} onChange={(e) => setRackForm({ ...rackForm, roomId: e.target.value })}>
+                  <option value="">-- Choose Cold Room --</option>
+                  {coldRooms.map(r => (
+                    <option key={r.id} value={r.id}>{r.roomNumber}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Rack Code/Number *</label>
+                <input required type="text" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.rackNumber} onChange={(e) => setRackForm({ ...rackForm, rackNumber: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Capacity *</label>
+                <input required type="number" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.capacity} onChange={(e) => setRackForm({ ...rackForm, capacity: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Status</label>
+                <select className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={rackForm.status} onChange={(e) => setRackForm({ ...rackForm, status: e.target.value })}>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsEditRackOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">Update Rack</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
+
+      {/* 9. REGISTER STOCK IN MODAL */}
+      {isStockInModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Stock In Registration</h3>
+              <button onClick={() => setIsStockInModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleStockInSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Select Customer *</label>
+                <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.customerId} onChange={(e) => setStockInForm({ ...stockInForm, customerId: e.target.value })}>
+                  <option value="">-- Select Customer --</option>
+                  {customers.map(c => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.displayId})</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Variety *</label>
+                  <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.varietyId} onChange={(e) => setStockInForm({ ...stockInForm, varietyId: e.target.value })}>
+                    <option value="">-- Select --</option>
+                    {varieties.map(v => (
+                      <option key={v.id} value={v.id}>{v.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Cold Room *</label>
+                  <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.roomId} onChange={(e) => {
+                    setStockInForm({ ...stockInForm, roomId: e.target.value, rackId: '' });
+                  }}>
+                    <option value="">-- Room --</option>
+                    {coldRooms.map(r => (
+                      <option key={r.id} value={r.id}>{r.roomNumber}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Select Rack Space *</label>
+                <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.rackId} onChange={(e) => setStockInForm({ ...stockInForm, rackId: e.target.value })} disabled={!stockInForm.roomId}>
+                  <option value="">-- Select Rack --</option>
+                  {racks.filter(rk => rk.roomId === stockInForm.roomId).map(rk => (
+                    <option key={rk.id} value={rk.id}>{rk.rackNumber} (Avail: {rk.availableCapacity} Bags)</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Bags Count *</label>
+                  <input required type="number" placeholder="e.g. 100" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.bagsCount} onChange={(e) => setStockInForm({ ...stockInForm, bagsCount: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Weight Per Bag (kg) *</label>
+                  <input required type="number" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.weightPerBag} onChange={(e) => setStockInForm({ ...stockInForm, weightPerBag: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Remarks / Note</label>
+                <input type="text" placeholder="Special requirements..." className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockInForm.remarks} onChange={(e) => setStockInForm({ ...stockInForm, remarks: e.target.value })} />
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsStockInModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Register Store</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 10. RELEASE STOCK (STOCK OUT) MODAL */}
+      {isStockOutModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 text-lg">Stock Release Operations</h3>
+              <button onClick={() => setIsStockOutModalOpen(false)} className="text-slate-400 hover:text-slate-600"><RiCloseLine size={24} /></button>
+            </div>
+            <form onSubmit={handleStockOutSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Select Lot Number *</label>
+                <select required className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockOutForm.lotNumber} onChange={(e) => setStockOutForm({ ...stockOutForm, lotNumber: e.target.value })}>
+                  <option value="">-- Select Active Lot --</option>
+                  {stockInLog.filter(s => s.currentBags > 0).map(s => (
+                    <option key={s.id} value={s.lotNumber}>Lot: {s.lotNumber} ({getCustomerName(s.customerId)}) - {s.currentBags} Bags</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">Bags to Release *</label>
+                <input required type="number" placeholder="e.g. 50" className="w-full border border-slate-200 rounded-xl p-2.5 text-sm outline-none focus:border-blue-500" value={stockOutForm.bagsReleased} onChange={(e) => setStockOutForm({ ...stockOutForm, bagsReleased: e.target.value })} />
+              </div>
+              <div className="flex gap-3 justify-end pt-2">
+                <button type="button" onClick={() => setIsStockOutModalOpen(false)} className="px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-xl">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Release & Bill</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
