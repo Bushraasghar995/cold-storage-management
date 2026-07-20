@@ -82,7 +82,12 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
       
       {/* BILLING GENERATION FORM */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-        <h3 className="text-lg font-bold text-slate-800 mb-4">💰 Generate Storage Invoice</h3>
+        <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Generate Storage Invoice
+        </h3>
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           
@@ -137,9 +142,9 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
               onChange={(e) => setPaymentStatus(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="Unpaid">❌ Unpaid</option>
-              <option value="Paid">✅ Paid</option>
-              <option value="Partially Paid">⚠️ Partially Paid</option>
+              <option value="Unpaid">Unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Partially Paid">Partially Paid</option>
             </select>
           </div>
 
@@ -156,7 +161,11 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
             {/* Invoice Header */}
             <div className="flex justify-between items-start border-b border-slate-100 pb-6" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #f1f5f9', paddingBottom: '24px' }}>
               <div>
-                <span className="text-3xl" style={{ fontSize: '30px' }}>🥔</span>
+                <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center">
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                </div>
                 <h2 className="text-2xl font-black text-slate-800 mt-2" style={{ fontSize: '24px', fontWeight: '900', color: '#1e293b', marginTop: '8px' }}>COLD STORAGE SYSTEM</h2>
                 <p className="text-xs text-slate-500 mt-1" style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Main Bypass Road, Sahiwal</p>
                 <p className="text-xs text-slate-500" style={{ fontSize: '12px', color: '#64748b' }}>Contact: +92 300 1234567</p>
@@ -217,8 +226,10 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
             <div className="flex justify-between items-start border-t border-slate-100 pt-6" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderTop: '1px solid #f1f5f9', paddingTop: '24px' }}>
               <div>
                 <p className="text-xs text-slate-400 font-bold uppercase" style={{ fontSize: '12px', color: '#94a3b8', fontWeight: '700', textTransform: 'uppercase' }}>Payment Status:</p>
-                <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase mt-1" style={{ 
-                  display: 'inline-block', 
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold uppercase mt-1" style={{ 
+                  display: 'inline-flex', 
+                  alignItems: 'center',
+                  gap: '4px',
                   padding: '4px 12px', 
                   borderRadius: '9999px', 
                   fontSize: '12px', 
@@ -228,6 +239,15 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
                   backgroundColor: paymentStatus === 'Paid' ? '#d1fae5' : paymentStatus === 'Partially Paid' ? '#fef3c7' : '#fee2e2',
                   color: paymentStatus === 'Paid' ? '#065f46' : paymentStatus === 'Partially Paid' ? '#92400e' : '#991b1b'
                 }}>
+                  {paymentStatus === 'Paid' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                  )}
+                  {paymentStatus === 'Partially Paid' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  )}
+                  {paymentStatus === 'Unpaid' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                  )}
                   {paymentStatus}
                 </span>
               </div>
@@ -264,22 +284,33 @@ const BillingView = ({ stockInLog = [], customers = [] }) => {
           <div className="mt-8 flex gap-4 justify-end">
             <button
               onClick={handlePrint}
-              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm flex items-center gap-2 shadow-sm transition"
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm flex items-center gap-2 shadow-sm transition cursor-pointer"
             >
-              🖨️ Print Invoice
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Print Invoice
             </button>
             <button
               onClick={handlePrint}
-              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm flex items-center gap-2 shadow-sm transition"
+              className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-sm flex items-center gap-2 shadow-sm transition cursor-pointer"
             >
-              📥 Download PDF
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download PDF
             </button>
           </div>
 
         </div>
       ) : (
-        <div className="bg-slate-100 border-2 border-dashed border-slate-200 p-12 rounded-2xl text-center text-slate-400">
-          📥 Apne upper se list se koi Receipt Number choose karein takay complete invoice compute ho sakey.
+        <div className="bg-slate-50/60 border-2 border-dashed border-slate-200/80 p-12 rounded-2xl text-center text-slate-400 flex flex-col items-center justify-center">
+          <svg className="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <p className="text-sm font-semibold max-w-md leading-relaxed text-slate-500">
+            Please select a Receipt Number from the dropdown above to compute and preview the complete invoice.
+          </p>
         </div>
       )}
     </div>
